@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mundial 2026 - Clasificación con Gráficos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+
+        .rank-gold { color: #fbbf24; }
+        .rank-silver { color: #94a3b8; }
+        .rank-bronze { color: #b45309; }
+
+        .trend-up { color: #22c55e; }
+        .trend-down { color: #ef4444; }
+        .trend-neutral { color: #64748b; }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            transition: all 0.2s;
+        }
+
+        /* Estilos para el mini diagrama de barras */
+        .bar-container {
+            width: 100%;
+            height: 24px;
+            background: #1e293b;
+            border-radius: 4px;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-points {
+            background: #3b82f6; /* Azul para puntos */
+            height: 100%;
+            transition: width 0.5s ease-out;
+        }
+
+        .bar-exacts {
+            background: #10b981; /* Esmeralda para aciertos exactos */
+            height: 100%;
+            border-left: 1px solid rgba(255,255,255,0.2);
+            transition: width 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
+                    Clasificación Mundial 2026
+                </h1>
+                <p class="text-slate-400">Análisis tras 24 partidos jugados (Año 2026)</p>
+            </div>
+            
+            <div class="relative w-full md:w-80">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                <input type="text" id="userSearch" placeholder="Buscar por nombre..." 
+                    class="w-full bg-slate-800 border border-slate-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+            </div>
+        </div>
+
+        <!-- Dashboard Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="glass-card p-6 flex items-center gap-4 border-l-4 border-l-blue-500">
+                <div class="bg-blue-500/20 p-4 rounded-full text-blue-400">
+                    <i class="fas fa-users fa-2x"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-400 uppercase font-semibold">Participantes</p>
+                    <p class="text-2xl font-bold">22 Registrados</p>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex items-center gap-4 border-l-4 border-l-emerald-500">
+                <div class="bg-emerald-500/20 p-4 rounded-full text-emerald-400">
+                    <i class="fas fa-bullseye fa-2x"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-400 uppercase font-semibold">Aciertos Exactos</p>
+                    <p class="text-2xl font-bold">Líder: 1 Acierto</p>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex items-center gap-4 border-l-4 border-l-amber-500">
+                <div class="bg-amber-500/20 p-4 rounded-full text-amber-400">
+                    <i class="fas fa-chart-line fa-2x"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-400 uppercase font-semibold">Máximo Puntaje</p>
+                    <p class="text-2xl font-bold">5 Puntos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leyenda de Diagrama -->
+        <div class="flex gap-6 mb-4 px-2 text-sm font-medium">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 bg-blue-500 rounded-sm"></span>
+                <span>Puntos</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 bg-emerald-500 rounded-sm"></span>
+                <span>Aciertos Exactos</span>
+            </div>
+        </div>
+
+        <!-- Main Table Container -->
+        <div class="glass-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse" id="rankTable">
+                    <thead>
+                        <tr class="bg-slate-800/80 text-slate-300 text-sm uppercase">
+                            <th class="px-6 py-4 font-semibold w-16">Pos</th>
+                            <th class="px-6 py-4 font-semibold w-16 text-center">Tend</th>
+                            <th class="px-6 py-4 font-semibold">Participante</th>
+                            <th class="px-6 py-4 font-semibold w-64">Rendimiento Visual</th>
+                            <th class="px-6 py-4 font-semibold text-center">Pts</th>
+                            <th class="px-6 py-4 font-semibold text-center">Exa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-700/50">
+                        <!-- Data will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos basados en CLASIFICACION.csv
+        const rawData = [
+            { nombre: "NELSON VASQUEZ", puntos: 5, exactos: 1, pos: 1, anterior: 1 },
+            { nombre: "NOMBRE9", puntos: 5, exactos: 1, pos: 1, anterior: 3 },
+            { nombre: "NOMBRE19", puntos: 4, exactos: 1, pos: 3, anterior: 2 },
+            { nombre: "NOMBRE3", puntos: 3, exactos: 0, pos: 4, anterior: 10 },
+            { nombre: "NOMBRE13", puntos: 3, exactos: 0, pos: 4, anterior: 4 },
+            { nombre: "NOMBRE21", puntos: 3, exactos: 0, pos: 4, anterior: 4 },
+            { nombre: "Victor Vasquez", puntos: 2, exactos: 1, pos: 7, anterior: 7 },
+            { nombre: "NOMBRE4", puntos: 2, exactos: 0, pos: 8, anterior: 6 },
+            { nombre: "NOMBRE5", puntos: 2, exactos: 0, pos: 8, anterior: 15 },
+            { nombre: "NOMBRE7", puntos: 2, exactos: 0, pos: 8, anterior: 8 },
+            { nombre: "NOMBRE11", puntos: 2, exactos: 0, pos: 8, anterior: 8 },
+            { nombre: "NOMBRE12", puntos: 2, exactos: 0, pos: 8, anterior: 12 },
+            { nombre: "NOMBRE14", puntos: 2, exactos: 0, pos: 8, anterior: 8 },
+            { nombre: "NOMBRE15", puntos: 2, exactos: 0, pos: 8, anterior: 20 },
+            { nombre: "NOMBRE18", puntos: 2, exactos: 0, pos: 8, anterior: 8 },
+            { nombre: "NOMBRE6", puntos: 1, exactos: 0, pos: 16, anterior: 16 },
+            { nombre: "NOMBRE8", puntos: 1, exactos: 0, pos: 16, anterior: 16 },
+            { nombre: "NOMBRE10", puntos: 1, exactos: 0, pos: 16, anterior: 14 },
+            { nombre: "NOMBRE16", puntos: 1, exactos: 0, pos: 16, anterior: 16 },
+            { nombre: "NOMBRE17", puntos: 1, exactos: 0, pos: 16, anterior: 16 },
+            { nombre: "NOMBRE20", puntos: 1, exactos: 0, pos: 16, anterior: 16 },
+            { nombre: "NOMBRE22", puntos: 1, exactos: 0, pos: 16, anterior: 16 }
+        ];
+
+        // Definimos escalas para el gráfico
+        const maxPuntosPosibles = 24 * 3; // Suponiendo 3 pts por acierto total (ajustar según tu regla)
+        const maxPuntosActual = 10; // Para escalar el gráfico y que se vea bien
+
+        function renderTable(filter = "") {
+            const container = document.getElementById('tableBody');
+            container.innerHTML = '';
+
+            const filteredData = rawData.filter(user => 
+                user.nombre.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            filteredData.forEach((user) => {
+                const tr = document.createElement('tr');
+                
+                // Tendencia
+                let trendIcon = '<i class="fas fa-minus trend-neutral"></i>';
+                if (user.pos < user.anterior) trendIcon = '<i class="fas fa-caret-up trend-up text-lg"></i>';
+                else if (user.pos > user.anterior) trendIcon = '<i class="fas fa-caret-down trend-down text-lg"></i>';
+
+                // Medallas para el Top 3
+                let rankDisplay = user.pos;
+                if(user.pos === 1) rankDisplay = `<div class="bg-amber-400 text-slate-900 w-8 h-8 rounded-full flex items-center justify-center font-bold shadow-lg shadow-amber-400/20">1</div>`;
+                else if(user.pos === 2) rankDisplay = `<div class="bg-slate-300 text-slate-900 w-8 h-8 rounded-full flex items-center justify-center font-bold">2</div>`;
+                else if(user.pos === 3) rankDisplay = `<div class="bg-orange-400 text-slate-900 w-8 h-8 rounded-full flex items-center justify-center font-bold">3</div>`;
+
+                // Cálculo de anchos para el diagrama de barras
+                // Usamos un factor de multiplicación para que el gráfico sea visible con puntajes bajos
+                const factor = 10; 
+                const widthPoints = user.puntos * factor;
+                const widthExacts = user.exactos * factor;
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-lg">${rankDisplay}</td>
+                    <td class="px-6 py-4 text-center">${trendIcon}</td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <span class="font-semibold text-slate-100">${user.nombre}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="bar-container" title="Puntos: ${user.puntos}, Exactos: ${user.exactos}">
+                            <div class="bar-points" style="width: ${widthPoints}%"></div>
+                            <div class="bar-exacts" style="width: ${widthExacts}%"></div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="font-bold text-blue-400 text-lg">${user.puntos}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="font-bold text-emerald-400 text-lg">${user.exactos}</span>
+                    </td>
+                `;
+                container.appendChild(tr);
+            });
+        }
+
+        document.getElementById('userSearch').addEventListener('input', (e) => {
+            renderTable(e.target.value);
+        });
+
+        window.onload = () => renderTable();
+    </script>
+</body>
+</html>
